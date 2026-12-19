@@ -1,6 +1,6 @@
 """Closed-loop demo: hold, then a 90 degree slew, then a nudge.
 Run from the repo root:  python examples/closed_loop_demo.py
-Saves docs/closed_loop.png and prints the step metrics."""
+Saves output/closed_loop.png and prints the step metrics."""
 import math
 import os
 import sys
@@ -52,7 +52,7 @@ ax[0].annotate("nudge", (8.0, 20), xytext=(8.3, 20))
 fig.suptitle("PID: 90° slew at t = 1 s, nudge at t = 8 s")
 fig.tight_layout()
 
-os.makedirs("docs", exist_ok=True)
-fig.savefig("docs/closed_loop.png", dpi=150)
-print("Saved docs/closed_loop.png")
+os.makedirs("output", exist_ok=True)  # not tracked by git; docs/ holds the README copies
+fig.savefig("output/closed_loop.png", dpi=150)
+print("Saved output/closed_loop.png")
 plt.show()

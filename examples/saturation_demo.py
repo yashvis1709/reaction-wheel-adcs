@@ -1,6 +1,6 @@
 """Wheel saturation under a constant disturbance.
 Run from the repo root:  python examples/saturation_demo.py
-Saves docs/saturation.png."""
+Saves output/saturation.png."""
 import math
 import os
 import sys
@@ -32,7 +32,7 @@ ax[0].annotate("wheel saturates,\npointing is lost", (m["t_saturated"], 0),
                xytext=(m["t_saturated"] + 0.5, 0.25 * ax[0].get_ylim()[1] + 1))
 fig.suptitle("Constant 2 mN·m disturbance: the wheel absorbs it until it hits its speed limit")
 fig.tight_layout()
-os.makedirs("docs", exist_ok=True)
-fig.savefig("docs/saturation.png", dpi=150)
-print("Saved docs/saturation.png")
+os.makedirs("output", exist_ok=True)  # not tracked by git; docs/ holds the README copies
+fig.savefig("output/saturation.png", dpi=150)
+print("Saved output/saturation.png")
 plt.show()

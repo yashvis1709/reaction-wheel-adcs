@@ -1,6 +1,6 @@
 """Open-loop demo: spin the wheel up for 2 s, then coast.
 Run from the repo root:  python examples/open_loop_demo.py
-Saves docs/open_loop.png and shows the plot."""
+Saves output/open_loop.png and shows the plot."""
 import math
 import os
 import sys
@@ -33,7 +33,7 @@ ax[3].set_xlabel("Time (s)")
 fig.suptitle("Wheel spins up one way, platform turns the other way")
 fig.tight_layout()
 
-os.makedirs("docs", exist_ok=True)
-fig.savefig("docs/open_loop.png", dpi=150)
-print("Saved docs/open_loop.png")
+os.makedirs("output", exist_ok=True)  # not tracked by git; docs/ holds the README copies
+fig.savefig("output/open_loop.png", dpi=150)
+print("Saved output/open_loop.png")
 plt.show()
