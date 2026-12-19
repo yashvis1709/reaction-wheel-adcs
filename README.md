@@ -1,16 +1,24 @@
 # reaction-wheel-adcs
 Single-axis reaction wheel attitude control testbed: Python simulation, PID/LQR control, and later a custom PCB and FEA.
 
+![Animation: the platform slews 90 degrees and recovers from a nudge](docs/demo.gif)
+
+A platform hangs from a swivel. Spinning the flywheel one way turns the platform the other way, the same way most satellites point themselves. This repo simulates that system and its attitude controller, with realistic sensors, verified physics and a Monte Carlo robustness study. Requirements and how each is verified: [docs/requirements.md](docs/requirements.md).
+
+**Try it:** `streamlit run app.py` opens an interactive demo where you tune the gains and watch the response.
+
 ## Quickstart (Windows, PowerShell)
 ```
 py -m venv .venv
 .venv\Scripts\activate
-pip install numpy scipy matplotlib pytest
+pip install -r requirements.txt
 pytest
 python examples/open_loop_demo.py
 python examples/closed_loop_demo.py
 python examples/saturation_demo.py
 python examples/monte_carlo_demo.py
+python examples/animate_demo.py
+streamlit run app.py
 ```
 
 ## Layout
@@ -21,6 +29,8 @@ python examples/monte_carlo_demo.py
 - `rwsim/analysis.py`: step-response metrics (rise, overshoot, settling)
 - `rwsim/sensors.py`: IMU noise, bias, yaw drift and delay; 14-bit encoder speed quantization
 - `rwsim/scenarios.py`: slew, nudge, steady-disturbance and Monte Carlo scenarios
+- `rwsim/animate.py`: top-down animation with live plots, saved as a GIF
+- `app.py`: interactive Streamlit demo
 - `tests/`: verification tests (hand-calculated values, momentum conservation)
 - `examples/`: runnable demos
 
