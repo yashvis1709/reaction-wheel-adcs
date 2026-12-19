@@ -6,6 +6,7 @@ Two rigid bodies spin about the same vertical (yaw) axis:
 
 The motor applies torque +tau to the wheel and, by Newton's third law,
 -tau to the platform. The swivel adds viscous friction -c*w_p on the platform,
+a constant dry (Coulomb) friction opposes its motion,
 and tau_d is any external disturbance torque on the platform.
 
 Newton's second law for rotation on each body (absolute rates):
@@ -27,8 +28,11 @@ def derivatives(state, tau, p: Params, tau_d=0.0):
     Returns d(state)/dt as a numpy array."""
     theta, w_p, Omega = state
 
-    # Platform: motor reaction (-tau), swivel friction, disturbance
-    w_p_dot = (-tau - p.c_friction * w_p + tau_d) / p.I_p
+    # Platform: motor reaction (-tau), swivel friction, disturbance.
+    # Dry friction is smoothed with tanh near zero speed so the integrator
+    # doesn't chatter (a standard modelling trick).
+    friction = p.c_friction * w_p + p.coulomb_friction * np.tanh(w_p / 1e-3)
+    w_p_dot = (-tau - friction + tau_d) / p.I_p
     # Wheel: absolute acceleration is tau / I_w; subtract the platform's
     # acceleration to get the acceleration relative to the platform
     Omega_dot = tau / p.I_w - w_p_dot
