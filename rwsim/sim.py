@@ -40,3 +40,40 @@ def simulate(torque_fn, p: Params, t_end, dt=1e-3, state0=None, disturbance_fn=N
         states[k + 1] = rk4_step(states[k], tau, p, dt, tau_d)
     taus[n] = taus[n - 1] if n > 0 else 0.0
     return t, states, taus
+
+
+def simulate_closed_loop(controller, p: Params, t_end, dt=1e-3, state0=None,
+                         disturbance_fn=None, commands=None):
+    """Run the plant at dt with the controller at its own (slower) rate.
+
+    The controller reads the TRUE state for now (ideal sensors); realistic
+    sensors come in week 3. Its torque is held between updates.
+
+    commands: optional list of (time, fn) where fn(controller, state) is called
+    once when time is reached, e.g. (1.0, lambda c, x: c.slew_to(1.57, x[0])).
+
+    Returns a dict of arrays: t, theta, w_p, Omega, tau, ref, mode.
+    """
+    n = int(round(t_end / dt))
+    t = np.arange(n + 1) * dt
+    states = np.zeros((n + 1, 3))
+    taus = np.zeros(n + 1)
+    refs = np.zeros(n + 1)
+    modes = np.empty(n + 1, dtype=object)
+    states[0] = np.zeros(3) if state0 is None else np.asarray(state0, dtype=float)
+
+    ctrl_every = max(1, int(round(controller.dt / dt)))
+    pending = sorted(commands or [], key=lambda c: c[0])
+    tau = 0.0
+    for k in range(n):
+        while pending and t[k] >= pending[0][0] - 1e-12:
+            pending.pop(0)[1](controller, states[k])
+        if k % ctrl_every == 0:
+            theta, w_p, Omega = states[k]
+            tau = controller.update(theta, w_p, Omega)
+        tau_d = 0.0 if disturbance_fn is None else disturbance_fn(t[k])
+        taus[k], refs[k], modes[k] = tau, controller.ref, controller.mode
+        states[k + 1] = rk4_step(states[k], tau, p, dt, tau_d)
+    taus[n], refs[n], modes[n] = tau, controller.ref, controller.mode
+    return {"t": t, "theta": states[:, 0], "w_p": states[:, 1], "Omega": states[:, 2],
+            "tau": taus, "ref": refs, "mode": modes}
