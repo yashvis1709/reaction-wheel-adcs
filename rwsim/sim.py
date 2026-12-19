@@ -43,11 +43,12 @@ def simulate(torque_fn, p: Params, t_end, dt=1e-3, state0=None, disturbance_fn=N
 
 
 def simulate_closed_loop(controller, p: Params, t_end, dt=1e-3, state0=None,
-                         disturbance_fn=None, commands=None):
+                         disturbance_fn=None, commands=None, sensors=None):
     """Run the plant at dt with the controller at its own (slower) rate.
 
-    The controller reads the TRUE state for now (ideal sensors); realistic
-    sensors come in week 3. Its torque is held between updates.
+    With sensors=None the controller reads the TRUE state (ideal sensors).
+    Pass a rwsim.sensors.Sensors to give it noisy, delayed measurements.
+    The torque is held between controller updates.
 
     commands: optional list of (time, fn) where fn(controller, state) is called
     once when time is reached, e.g. (1.0, lambda c, x: c.slew_to(1.57, x[0])).
@@ -69,8 +70,8 @@ def simulate_closed_loop(controller, p: Params, t_end, dt=1e-3, state0=None,
         while pending and t[k] >= pending[0][0] - 1e-12:
             pending.pop(0)[1](controller, states[k])
         if k % ctrl_every == 0:
-            theta, w_p, Omega = states[k]
-            tau = controller.update(theta, w_p, Omega)
+            meas = states[k] if sensors is None else sensors.measure(states[k])
+            tau = controller.update(*meas)
         tau_d = 0.0 if disturbance_fn is None else disturbance_fn(t[k])
         taus[k], refs[k], modes[k] = tau, controller.ref, controller.mode
         states[k + 1] = rk4_step(states[k], tau, p, dt, tau_d)

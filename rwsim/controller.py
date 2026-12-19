@@ -28,7 +28,8 @@ def wrap_angle(a):
 class Gains:
     # Starting gains from the plan: wn = 3 rad/s, zeta = 0.7, I_p = 1.5e-3
     Kp: float = 0.0135      # N*m/rad
-    Ki: float = 0.0         # N*m/(rad*s), add a little later to remove drift
+    Ki: float = 0.005       # N*m/(rad*s), removes the steady offset a gyro bias causes
+                            # (Monte Carlo: max hold error 0.35 deg -> 0.08 deg)
     Kd: float = 0.0063      # N*m*s/rad
     Kd_damp: float = 0.006  # N*m*s/rad, rate gain used in DAMP mode
 
@@ -99,8 +100,10 @@ class Controller:
             tau = 0.0
             self.saturated = True
 
-        # Anti-windup: only integrate when we're not saturated
-        if self.mode in (HOLD, SLEW) and not self.saturated:
+        # Anti-windup: only integrate while HOLDING and not saturated.
+        # Integrating during a slew builds up error while the platform lags
+        # the moving reference, which shows up as overshoot (see Monte Carlo).
+        if self.mode == HOLD and not self.saturated:
             self.integral += wrap_angle(self.ref - theta) * self.dt
 
         return tau
