@@ -2,7 +2,7 @@
 Each run: true inertias within +/-20% of nominal, gyro bias within +/-0.01 rad/s,
 fresh sensor noise. The controller always uses the nominal values.
 Run from the repo root:  python examples/monte_carlo_demo.py   (about 15 s)
-Saves docs/monte_carlo.png."""
+Saves output/monte_carlo.png."""
 import math
 import os
 import sys
@@ -43,7 +43,7 @@ ax[2].set_xlabel("Overshoot (%)")
 ax[2].legend()
 fig.suptitle(f"Monte Carlo: ±20% inertia error, random gyro bias. {n_pass}/{N} pass")
 fig.tight_layout()
-os.makedirs("docs", exist_ok=True)
-fig.savefig("docs/monte_carlo.png", dpi=150)
-print("Saved docs/monte_carlo.png")
+os.makedirs("output", exist_ok=True)  # not tracked by git; docs/ holds the README copies
+fig.savefig("output/monte_carlo.png", dpi=150)
+print("Saved output/monte_carlo.png")
 plt.show()
