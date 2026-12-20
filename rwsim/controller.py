@@ -2,7 +2,8 @@
 
 This file contains NO physics. It only sees measurements (angle, rate, wheel
 speed) and returns a motor torque command, exactly like firmware would.
-That separation is what lets us swap in the real C firmware later (v2).
+That separation is what lets us swap in the C firmware version
+(firmware/controller/, driven from rwsim/c_controller.py).
 
 Sign convention: the controller decides the torque it wants ON THE PLATFORM, u.
 The motor pushes the wheel with tau and the platform with -tau, so tau = -u.
@@ -79,11 +80,14 @@ class Controller:
         else:
             if self.mode == SLEW:
                 # Move the reference toward the target at a limited rate
+                # (when the target is within one step, land on it exactly)
                 step = wrap_angle(self.target - self.ref)
                 max_step = self.slew_rate_max * self.dt
-                self.ref += max(-max_step, min(max_step, step))
-                if abs(wrap_angle(self.target - self.ref)) < 1e-9:
+                if abs(step) <= max_step:
+                    self.ref = self.target
                     self.mode = HOLD  # arrived: switch to holding
+                else:
+                    self.ref += max(-max_step, min(max_step, step))
             e = wrap_angle(self.ref - theta)
             # PID with the derivative taken on the measured rate (no "kick"
             # when the reference jumps)
