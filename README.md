@@ -5,7 +5,7 @@ Single-axis reaction wheel attitude control testbed: Python simulation, PID/LQR 
 
 A platform hangs from a swivel. Spinning the flywheel one way turns the platform the other way, the same way most satellites point themselves. This repo simulates that system and its attitude controller, with realistic sensors, verified physics and a Monte Carlo robustness study. Requirements and how each is verified: [docs/requirements.md](docs/requirements.md).
 
-**Try it:** `streamlit run app.py` opens an interactive demo where you tune the gains and watch the response.
+**[▶ Try the live demo](https://reaction-wheel-adcs.streamlit.app/)**: tune the controller gains in your browser and watch the response. (If it's asleep, click the wake-up button and give it a minute.) To run it locally: `streamlit run app.py`.
 
 ## Quickstart (Windows, PowerShell)
 ```
