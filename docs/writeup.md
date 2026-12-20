@@ -1,6 +1,4 @@
-# Draft write-up (edit this into your own words before posting)
-
-**Building a reaction wheel attitude control simulator from scratch**
+# Building a reaction wheel attitude control simulator from scratch
 
 Satellites can't push against anything to turn, so most of them point using reaction wheels: spin a flywheel one way and the spacecraft turns the other way. I wanted to understand how that works end to end, so I built a single-axis version in Python: a platform hanging from a swivel, a flywheel driven by a brushless motor, and a controller that points the platform where I tell it to.
 
@@ -15,6 +13,3 @@ Satellites can't push against anything to turn, so most of them point using reac
 **Next.** Design a custom PCB for the controller (ESP32-S3, motor driver, IMU), run my controller in C against this simulator, do FEA on the flywheel, try LQR and a Kalman filter, and eventually extend to three axes in a 1U CubeSat form factor.
 
 Code, tests and an interactive demo: github.com/yashvis1709/reaction-wheel-adcs
-
----
-Résumé line: Built and verified a Python simulation of a reaction wheel attitude control system (RK4 dynamics, PID with anti-windup, sensor models); met ±2° pointing and 90° slew requirements across 100 Monte Carlo cases.
