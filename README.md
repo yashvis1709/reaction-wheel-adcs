@@ -35,6 +35,7 @@ streamlit run app.py
 - `rwsim/animate.py`: top-down animation with live plots, saved as a GIF
 - `rwsim/c_controller.py`: runs the C firmware controller inside the simulator (software-in-the-loop)
 - `firmware/`: the controller in C for the ESP32-S3, see [firmware/README.md](firmware/README.md)
+- `docs/pcb/design.md`: flight controller PCB spec (ESP32-S3, DRV8313 motor driver, power, pin map)
 - `app.py`: interactive Streamlit demo
 - `tests/`: verification tests (hand-calculated values, momentum conservation)
 - `examples/`: runnable demos
