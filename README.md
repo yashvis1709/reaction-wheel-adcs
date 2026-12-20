@@ -1,4 +1,6 @@
 # reaction-wheel-adcs
+[![tests](https://github.com/yashvis1709/reaction-wheel-adcs/actions/workflows/tests.yml/badge.svg)](https://github.com/yashvis1709/reaction-wheel-adcs/actions/workflows/tests.yml)
+
 Single-axis reaction wheel attitude control testbed: Python simulation, PID/LQR control, and later a custom PCB and FEA.
 
 ![Animation: the platform slews 90 degrees and recovers from a nudge](docs/demo.gif)
@@ -18,6 +20,7 @@ python examples/closed_loop_demo.py
 python examples/saturation_demo.py
 python examples/monte_carlo_demo.py
 python examples/animate_demo.py
+python examples/sil_demo.py    # needs a C compiler, see firmware/README.md
 streamlit run app.py
 ```
 
@@ -30,6 +33,8 @@ streamlit run app.py
 - `rwsim/sensors.py`: IMU noise, bias, yaw drift and delay; 14-bit encoder speed quantization
 - `rwsim/scenarios.py`: slew, nudge, steady-disturbance and Monte Carlo scenarios
 - `rwsim/animate.py`: top-down animation with live plots, saved as a GIF
+- `rwsim/c_controller.py`: runs the C firmware controller inside the simulator (software-in-the-loop)
+- `firmware/`: the controller in C for the ESP32-S3, see [firmware/README.md](firmware/README.md)
 - `app.py`: interactive Streamlit demo
 - `tests/`: verification tests (hand-calculated values, momentum conservation)
 - `examples/`: runnable demos
@@ -41,5 +46,6 @@ streamlit run app.py
 | RW-02 slew: 90° in < 5 s, < 10% overshoot, wheel < 1200 rpm | 3.5 s, 4.9%, 140 rpm max |
 | RW-04 robustness: RW-02 across 100 Monte Carlo runs (±20% inertia, random gyro bias) | 100/100 pass, worst 3.66 s and 6.4% |
 | Physics check: momentum conserved to 0.01% over 60 s | Pass |
+| Software-in-the-loop: C firmware controller matches Python and meets RW-01/RW-02 | Pass, max difference 5e-5° |
 
 Known limitation: a steady 2 mN·m disturbance saturates the wheel after about 11 s and pointing is lost. Fixing that needs momentum dumping (planned for v4).
