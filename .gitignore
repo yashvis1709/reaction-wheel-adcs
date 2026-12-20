@@ -224,3 +224,12 @@ __marimo__/
 
 # Plots written by the example scripts
 output/
+
+# Altium Designer
+History/
+__Previews/
+Project Logs for */
+Project Outputs for */
+*.SchDocPreview
+*.PcbDocPreview
+*.PrjPcbStructure

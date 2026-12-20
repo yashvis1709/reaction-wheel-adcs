@@ -2,8 +2,9 @@
 
 One board that does everything the reaction wheel needs: read the IMU and the
 wheel encoder, run the controller from `firmware/controller/` at 200 Hz, and
-drive the brushless motor. Rev A is designed in KiCad 10 and taken through
-design-rule checks and a fab-ready export, but not ordered yet.
+drive the brushless motor. Rev A is designed in Altium Designer and taken
+through design-rule checks and a fab-ready export, but not ordered yet.
+The Altium project lives in `hardware/rw-flight-controller/`.
 
 ## Requirements
 | ID | Requirement | Why |
@@ -80,8 +81,9 @@ The AP63203 gives 2 A, so there's plenty of margin. From USB this is about
 - Put the buck's switching node (the pin that drives the inductor) far from the IMU and encoder lines.
 
 ## Done when
-- [ ] Schematic passes ERC (electrical rules check) with zero errors
+- [ ] Project compiles with zero ERC (electrical rules check) errors
 - [ ] Every part has a footprint, checked against its datasheet
 - [ ] Layout passes DRC (design rules check) with JLCPCB's 2-layer rules
-- [ ] Gerbers, BOM and pick-and-place exported
+- [ ] Gerbers, drill files, BOM and pick-and-place exported (Output Job file)
+- [ ] Schematic exported as PDF for people without Altium
 - [ ] 3D render for the README
