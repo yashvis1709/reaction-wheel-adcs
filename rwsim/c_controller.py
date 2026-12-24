@@ -1,10 +1,16 @@
-"""Software-in-the-loop (SIL): run the C firmware controller inside the Python sim.
+"""Software-in-the-loop (SIL): run the C firmware inside the Python sim.
 
-firmware/controller/rw_controller.c is the controller that will run on the
-ESP32-S3. Here it is compiled into a shared library on the PC and loaded with
-ctypes. CController has the same interface as rwsim.controller.Controller, so
-simulate_closed_loop() and the scenarios can't tell the difference: the C code
-sees the same simulated sensors and drives the same simulated wheel.
+The firmware is compiled into a shared library on the PC and loaded with
+ctypes. Two levels can be tested:
+
+  CController - just the control law (firmware/controller/rw_controller.c)
+  CApp        - the whole flight application (firmware/app/rw_app.c): sensor
+                reads through the HAL, wheel speed from encoder angle, safety
+                checks, then the control law. The HAL is the PC version
+                (firmware/hal/sim/rw_hal_sim.c), fed by the simulator.
+
+Both have the same interface as rwsim.controller.Controller, so
+simulate_closed_loop() and the scenarios can't tell the difference.
 
 Needs a C compiler on the PATH (gcc, clang or cc). On Windows, install
 MSYS2 + MinGW-w64 gcc (see firmware/README.md).
@@ -19,8 +25,13 @@ from pathlib import Path
 from rwsim.controller import SAFE, DAMP, HOLD, SLEW
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = ROOT / "firmware" / "controller"
-SOURCES = [SRC_DIR / "rw_controller.c"]
+FW = ROOT / "firmware"
+INCLUDE_DIRS = [FW / "controller", FW / "app", FW / "hal"]
+SOURCES = [FW / "controller" / "rw_controller.c",
+           FW / "app" / "rw_app.c",
+           FW / "hal" / "sim" / "rw_hal_sim.c"]
+HEADERS = [FW / "controller" / "rw_controller.h", FW / "app" / "rw_app.h",
+           FW / "hal" / "rw_hal.h"]
 BUILD_DIR = ROOT / "build"
 
 _MODE_TO_C = {SAFE: 0, DAMP: 1, HOLD: 2, SLEW: 3}
@@ -59,7 +70,7 @@ def _lib_path():
 def build(force=False):
     """Compile the C controller into build/ (only if a source changed). Returns the path."""
     out = _lib_path()
-    newest_src = max(f.stat().st_mtime for f in SOURCES + [SRC_DIR / "rw_controller.h"])
+    newest_src = max(f.stat().st_mtime for f in SOURCES + HEADERS)
     if out.exists() and out.stat().st_mtime >= newest_src and not force:
         return out
     cc = find_compiler()
@@ -69,6 +80,7 @@ def build(force=False):
     # -Wall -Wextra -Werror: firmware should compile with zero warnings.
     # -ffp-contract=off: don't fuse multiply-adds, so PC and ESP32 round the same way.
     cmd = [cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-ffp-contract=off",
+           *[f"-I{d}" for d in INCLUDE_DIRS],
            "-shared", "-o", str(out), *map(str, SOURCES), "-lm"]
     if sys.platform == "win32":
         cmd.insert(1, "-static-libgcc")  # so the DLL doesn't need MinGW's runtime DLLs
@@ -99,8 +111,33 @@ def load():
         lib.rw_sizeof_controller.restype = ctypes.c_int
         if lib.rw_sizeof_controller() != ctypes.sizeof(_State):
             raise RuntimeError("rw_controller_t layout doesn't match the ctypes mirror")
+        A = ctypes.POINTER(_App)
+        lib.rw_app_init.argtypes = [A, ctypes.POINTER(_Config)]
+        for name in ("rw_app_step", "rw_app_hold", "rw_app_damp", "rw_app_safe",
+                     "rw_app_clear_fault"):
+            getattr(lib, name).argtypes = [A]
+        lib.rw_app_slew_to.argtypes = [A, f]
+        lib.rw_sim_set_imu.argtypes = [f, f, ctypes.c_bool]
+        lib.rw_sim_set_wheel_angle.argtypes = [f, ctypes.c_bool]
+        lib.rw_sim_set_battery.argtypes = [f]
+        lib.rw_sim_get_torque.restype = f
+        lib.rw_sim_get_motor_on.restype = ctypes.c_bool
+        lib.rw_app_sizeof.restype = ctypes.c_int
+        if lib.rw_app_sizeof() != ctypes.sizeof(_App):
+            raise RuntimeError("rw_app_t layout doesn't match the ctypes mirror")
         _lib = lib
     return _lib
+
+
+class _App(ctypes.Structure):
+    _fields_ = [("ctrl", _State), ("theta", ctypes.c_float), ("w_p", ctypes.c_float),
+                ("Omega", ctypes.c_float), ("tau", ctypes.c_float),
+                ("prev_wheel_angle", ctypes.c_float), ("have_prev_angle", ctypes.c_bool),
+                ("imu_missed", ctypes.c_int), ("enc_missed", ctypes.c_int),
+                ("fault", ctypes.c_int)]
+
+
+FAULTS = {0: "NONE", 1: "LOW_BATTERY", 2: "IMU", 3: "ENCODER"}
 
 
 class CController:
@@ -134,3 +171,65 @@ class CController:
 
     def update(self, theta, w_p, Omega):
         return self._lib.rw_update(ctypes.byref(self._s), theta, w_p, Omega)
+
+
+class CApp:
+    """The whole C flight application, driven through the PC version of the HAL.
+
+    Same interface as Controller. update() plays the part of the hardware:
+    it writes the IMU reading into the simulated HAL, turns the wheel speed
+    into a 14-bit encoder angle (the AS5048A measures angle, not speed), runs
+    one rw_app_step(), and returns the torque the app sent to the motor.
+
+    The HAL is a single global in the C library, so use one CApp at a time.
+    """
+
+    def __init__(self, p, gains=None, rate_hz=200.0, slew_rate_max=1.0, battery_v=12.0):
+        from rwsim.controller import Gains
+        self._lib = load()
+        g = gains or Gains()
+        cfg = _Config(_Gains(g.Kp, g.Ki, g.Kd, g.Kd_damp), 1.0 / rate_hz,
+                      slew_rate_max, p.tau_max, p.wheel_max_rad_s)
+        self.p, self.g, self.dt = p, g, 1.0 / rate_hz
+        self._counts = 2 ** p.encoder_bits
+        self._wheel_angle = 0.0
+        self.imu_ok = True
+        self.encoder_ok = True
+        self.battery_v = battery_v
+        self._s = _App()
+        self._lib.rw_sim_set_battery(battery_v)
+        self._lib.rw_sim_set_imu(0.0, 0.0, True)
+        self._lib.rw_sim_set_wheel_angle(0.0, True)
+        self._lib.rw_app_init(ctypes.byref(self._s), ctypes.byref(cfg))
+
+    mode = property(lambda self: _MODE_FROM_C[self._s.ctrl.mode])
+    ref = property(lambda self: self._s.ctrl.ref)
+    target = property(lambda self: self._s.ctrl.target)
+    saturated = property(lambda self: self._s.ctrl.saturated)
+    fault = property(lambda self: FAULTS[self._s.fault])
+    motor_on = property(lambda self: self._lib.rw_sim_get_motor_on())
+
+    # Commands act on the app's own latest IMU reading, like on the real board
+    def hold(self, theta_now=None):
+        self._lib.rw_app_hold(ctypes.byref(self._s))
+
+    def slew_to(self, target, theta_now=None):
+        self._lib.rw_app_slew_to(ctypes.byref(self._s), target)
+
+    def set_mode(self, mode, theta_now=None):
+        fn = {HOLD: "rw_app_hold", DAMP: "rw_app_damp", SAFE: "rw_app_safe"}[mode]
+        getattr(self._lib, fn)(ctypes.byref(self._s))
+
+    def clear_fault(self):
+        self._lib.rw_app_clear_fault(ctypes.byref(self._s))
+
+    def update(self, theta, w_p, Omega):
+        lib = self._lib
+        self._wheel_angle = (self._wheel_angle + Omega * self.dt) % (2 * 3.141592653589793)
+        lsb = 2 * 3.141592653589793 / self._counts
+        lib.rw_sim_set_imu(theta, w_p, self.imu_ok)
+        lib.rw_sim_set_wheel_angle(round(self._wheel_angle / lsb) % self._counts * lsb,
+                                   self.encoder_ok)
+        lib.rw_sim_set_battery(self.battery_v)
+        lib.rw_app_step(ctypes.byref(self._s))
+        return lib.rw_sim_get_torque()
