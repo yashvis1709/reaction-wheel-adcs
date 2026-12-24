@@ -70,6 +70,10 @@ def _lib_path():
 def build(force=False):
     """Compile the C controller into build/ (only if a source changed). Returns the path."""
     out = _lib_path()
+    if _lib is not None:
+        # Already loaded in this Python session. Windows locks a loaded DLL,
+        # so it can't be overwritten; restart Python to pick up C changes.
+        return out
     newest_src = max(f.stat().st_mtime for f in SOURCES + HEADERS)
     if out.exists() and out.stat().st_mtime >= newest_src and not force:
         return out

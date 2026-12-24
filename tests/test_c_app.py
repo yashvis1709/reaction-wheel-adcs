@@ -24,7 +24,7 @@ DEG = math.pi / 180
 
 @pytest.fixture(scope="module", autouse=True)
 def built():
-    c_controller.build(force=True)
+    c_controller.build()
 
 
 def _slew(app, p, sensors=None, t_end=10.0):

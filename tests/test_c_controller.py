@@ -23,7 +23,7 @@ DEG = math.pi / 180
 
 @pytest.fixture(scope="module", autouse=True)
 def built():
-    c_controller.build(force=True)
+    c_controller.build()
 
 
 def test_wrap_angle_matches_python():
