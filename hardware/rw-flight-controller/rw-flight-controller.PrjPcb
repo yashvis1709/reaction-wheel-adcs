@@ -237,6 +237,23 @@ DItemRevisionGUID=
 GenerateClassCluster=0
 DocumentUniqueId=QCUISDKU
 
+[Document12]
+DocumentPath=libraries\XT30PW-M.IntLib
+AnnotationEnabled=1
+AnnotateStartValue=1
+AnnotationIndexControlEnabled=0
+AnnotateSuffix=
+AnnotateScope=All
+AnnotateOrder=-1
+DoLibraryUpdate=1
+DoDatabaseUpdate=1
+ClassGenCCAutoEnabled=1
+ClassGenCCAutoRoomEnabled=0
+ClassGenNCAutoScope=None
+DItemRevisionGUID=
+GenerateClassCluster=0
+DocumentUniqueId=
+
 [Parameter1]
 Name=SCH_REV
 Value=A
